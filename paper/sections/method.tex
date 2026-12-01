@@ -1,0 +1,31 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Data: matched success/failure pairs}
+RoboArena \citep{roboarena2025} evaluates generalist DROID-platform policies \citep{khazatsky2024droid} in sessions. Each session has one scene and one instruction, and several policies are run back to back from human-reset starts. Each run carries a binary success label. From the July 2026 public data dump (MIT license), we scanned 2{,}400 sessions in a seed-fixed random order and kept the first 300 that contain at least one success and one failure recorded by a shared exterior camera. From each we took the first success and the first failure by policy letter, so both runs in a pair share the scene, the instruction and the camera. We use one exterior camera and sample 8 frames evenly over each episode. Starts are human resets, so they are close but not identical; we return to this in \S\ref{sec:limits}.
+
+\paragraph{Training overlap.} RoboReward \citep{lee2026roboreward} also draws on RoboArena. Matching session identifiers and policy letters, we find that 201 of our 600 episodes appear in its released data (136 in training, 29 in validation, 36 in test), always as whole pairs. Every RoboReward-8B result is reported both on all episodes and on the 199 pairs absent from every RoboReward split.
+
+\subsection{Interventions}
+Each intervention changes only the frames. The instruction, the prompt and the claimed ordering stay fixed.
+\begin{itemize}[nosep,leftmargin=*]
+  \item \cond{chronological}: the 8 frames in order.
+  \item \cond{shuffled}: the first frame, then the other seven in a fixed random order, with the prompt saying so, as in GVL \citep{ma2024gvl}.
+  \item \cond{reversed}: the frames in reverse order, while the prompt still calls them chronological.
+  \item \cond{frozen}: the first frame repeated 8 times, labeled chronological. For trained models we also repeat the last frame.
+  \item \cond{black}: 8 black frames (trained models only).
+  \item \cond{no images}: the prompt states that 8 frames exist but are unavailable.
+  \item \cond{swapped ending}: the first four frames of the episode followed by the last four of its pair partner, scored against the partner's outcome.
+  \item \cond{static tail cut}: 8 frames sampled up to the last frame with robot-scale motion. Static tails are rare (median 0.2\% of a clip), so this runs only on the 92 pairs where either episode has a static tail over 5\%.
+  \item \cond{first / last frame}: one frame, for the zero-shot success prompt.
+\end{itemize}
+
+\subsection{Models and readouts}
+\paragraph{Zero-shot VLMs.} GPT-6.1-terra, Gemini~3 Flash and Qwen3-VL-235B-A22B-Instruct receive GVL-style prompts (Appendix~\ref{app:prompts}), with images resized to at most 384\,px. Progress and success are separate calls. Progress is a 0--100 value per frame; success is a probability.
+
+\paragraph{Trained reward models.} All three run from their released code and weights on one GPU. Robometer-4B \citep{robometer2026} has per-frame progress and success heads, and its final-frame success probability is the success score. TOPReward \citep{topreward2026}, built on Qwen3-VL-8B-Instruct \citep{qwen3vl2025}, takes the log-probability that the instruction is complete, computed on prefixes of 1--8 frames and min-max normalized per episode as in its code; the full-clip value is the success score. RoboReward-8B \citep{lee2026roboreward} gives an end-of-episode score from 1 to 5. We read the expected score from the next-token distribution over the digits 1--5, using the released prompt, and score prefixes of 2--8 frames to get a progress curve. The model was not trained for this use, and we flag it wherever it matters. All progress is mapped to $[0,1]$ for comparison.
+
+\subsection{Metrics}
+For success we report the AUROC of the success score against the binary label, with 95\% bootstrap intervals that resample successes and failures separately. For progress we report two correlations: $\rho_\text{time}$, the mean per-episode Spearman correlation between progress and the true time index of each shown frame (success episodes only), and $\rho_\text{position}$, the correlation with presented position. On reversed clips the two are exact negatives. We count the share of success episodes whose progress rises with presented position ($\rho_\text{position}>0.3$) and the share whose progress rises with true time ($\rho_\text{position}<-0.3$). On near-flat curves (black, frozen) $\rho$ is unstable, so there we report the \emph{rise}, last minus first presented progress.
+
+\paragraph{Coverage.} The trained models cover all 300 pairs. Zero-shot results use the pairs for which every condition returned a parseable answer: \npairsGPTterra{} for GPT-6.1-terra, \npairsGeminiFlash{} for Gemini~3 Flash and \npairsQwenVLB{} for Qwen3-VL.

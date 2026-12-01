@@ -1,0 +1,26 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Why progress and success diverge.} The same models that read the clock for progress look at the frames for success. A success question asks about one state, the end, which the model must find in the frames. A progress question asks for a number per frame along a sequence the prompt calls chronological, and a monotone ramp is a likely answer unless the frames contradict it. Frozen frames contradict it and get flat progress; absent frames do not and get a ramp; reversed frames show change, which the model attributes to the stated direction. On this account, removing the stated order should weaken the shortcut. For the zero-shot models, shuffling with a prompt that says so does lower the agreement between progress and presented position. RoboReward-8B, which receives no such statement, keeps tracking position. The account also predicts what training should target. Robometer, trained with rewound negatives, is the one model whose mean reversed curve is flat \citep{robometer2026,liu2026robovalue}.
+
+\paragraph{Relation to reversal-consistent judges.} Two recent results point the other way. \citet{zhao2026execlogs} report that frontier judges, including a Gemini Flash model, answer most short reversed intervals correctly, and RoboValue's frontier VLMs mostly pass its forward-then-backward test \citep{liu2026robovalue}. The tasks differ. Zhao and Yang's judge sees up to 12 frames of a short interval and answers one binary question: did the state move toward the goal or away from it? RoboValue's prompt asks the model to lower its estimate if completed work is undone. Both name the direction of change as something to judge. Ours asks for absolute progress at each of 8 frames over a whole episode the prompt calls chronological, and never mentions direction. RoboValue's frontier models also differ from ours, so its result does not isolate the prompt. To test whether the results conflict, we asked each zero-shot model Zhao and Yang's question, in our paraphrase, on our success episodes, shown both chronologically and reversed. Both versions were labeled chronological, so only the question differs from our progress condition.
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& GPT-6.1-terra & Gemini~3 Flash & Qwen3-VL \\
+\midrule
+Episodes & \dirNGPTterra & \dirNGeminiFlash & \dirNQwenVLB \\
+Reversed clip: answers ``Falling'' & \dirRevGPTterra & \dirRevGeminiFlash & \dirRevQwenVLB \\
+Right on both orders & \dirConsGPTterra & \dirConsGeminiFlash & \dirConsQwenVLB \\
+Reversed clip: progress rises with true time & \dirProgPixelsGPTterra & \dirProgPixelsGeminiFlash & \dirProgPixelsQwenVLB \\
+``Falling'', where progress followed presented order & \dirRevGivenProgOrderGPTterra & \dirRevGivenProgOrderGeminiFlash & \dirRevGivenProgOrderQwenVLB \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Gemini and Qwen detect most reversals when asked about direction, yet their progress on the same clips almost never falls with presented position. The findings are consistent: the models can see the reversal, and the dense progress prompt does not draw on it.
+
+\paragraph{What to do with progress rewards.} Three practices follow from the results. First, report the controls with the score: a progress model's chronological $\rho_\text{time}$ should come with its reversed and no-image controls, and the difference between chronological and shuffled $\rho_\text{time}$ is a cheap estimate of how much of the score is order. Second, train against the shortcut. Training on reversed negatives removes Robometer's net order bias and is cheap to add. Third, report blind baselines with benchmarks. A benchmark that builds negatives by truncation should report a length baseline next to its leaderboard. RoboRewardBench's organic RoboArena subset already resists blind models, and its OXE subsets would benefit from the same check.
+
+\paragraph{Grounding.} A robot that learns from its own experience needs a reward that depends on what it did. A progress estimate inferred from frame order does not, and the controls here are a cheap way to check.

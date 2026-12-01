@@ -1,0 +1,75 @@
+\section{Results}
+\label{sec:results}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/reversed.pdf}
+  \caption{Mean progress against presented frame for success episodes, shown chronologically (blue) and reversed while labeled chronological (orange). A reversed success clip ends on the start state, so a model that reads the frames should report falling progress. Gemini~3 Flash, Qwen3-VL and RoboReward-8B (here on episodes absent from its training data) report rising progress. GPT-6.1-terra's reversed curve falls. Robometer-4B, trained against rewound video, is flat. TOPReward's curves are min-max normalized per episode, as in its code.}
+  \label{fig:reversed}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Zero-shot VLM} & \multicolumn{4}{c}{Trained reward model} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-8}
+& GPT-6.1 & Gemini 3 & Qwen3-VL & Robometer & TOP- & \multicolumn{2}{c}{RoboReward-8B} \\
+Progress & terra & Flash & 235B & 4B & Reward & all & unseen \\
+\midrule
+\tabinput{generated/tab_progress.tex}
+\bottomrule
+\end{tabular}
+\caption{Progress estimates under each intervention. $\rho$ values are mean per-episode Spearman correlations; time correlations use success episodes. Progress is mapped to $[0,1]$ (RoboReward's 1--5 as $(s-1)/4$). ``Rises with position'' and ``rises with true time'' are shares of reversed success episodes with $\rho_\text{position}>0.3$ and $<-0.3$. RoboReward-8B's progress comes from scoring prefixes, which is not its trained use. Pairs: \npairsGPTterra, \npairsGeminiFlash, \npairsQwenVLB, then 300 for the trained models, and \npairsRoboRewardBunseen{} for RoboReward's unseen column.}
+\label{tab:progress}
+\end{table}
+
+\subsection{Dense progress follows presented order}
+Table~\ref{tab:progress} and Figure~\ref{fig:reversed} give the main result.
+
+\paragraph{Gemini, Qwen and RoboReward report rising progress on reversed clips.} A reversed success clip begins at the goal and ends at the start, so a model that reads the frames should report falling progress. Gemini~3 Flash instead reports progress rising with presented position in \followsorderreversedGeminiFlash{} of reversed success episodes, and rising with true time in \followspixelsreversedGeminiFlash. Qwen3-VL-235B does the same in \followsorderreversedQwenVLB{} and \followspixelsreversedQwenVLB. RoboReward-8B does it in \followsorderreversedRoboRewardB{} and \followspixelsreversedRoboRewardB, and in \followsorderreversedRoboRewardBunseen{} and \followspixelsreversedRoboRewardBunseen{} on its unseen episodes, so the effect is not memorization of training videos. GPT-6.1-terra is split, \followsorderreversedGPTterra{} by position and \followspixelsreversedGPTterra{} by time, and its mean reversed curve falls.
+
+\paragraph{Shuffling lowers $\rho_\text{time}$ for every model.} GVL \citep{ma2024gvl} shuffles frames to remove this cue. Relative to chronological presentation, $\rho_\text{time}$ under shuffling drops from \rhotimeorderedGPTterra{} to \rhotimeshuffledGPTterra{} for GPT-6.1-terra, from \rhotimeorderedGeminiFlash{} to \rhotimeshuffledGeminiFlash{} for Gemini~3 Flash, and from \rhotimeorderedQwenVLB{} to \rhotimeshuffledQwenVLB{} for Qwen3-VL. For RoboReward-8B on unseen episodes it drops from \rhotimeorderedRoboRewardBunseen{} to \rhotimeshuffledRoboRewardBunseen, and its shuffled progress tracks presented position instead (\rholabelshuffledRoboRewardBunseen). How much $\rho_\text{time}$ falls under shuffling estimates how much of a model's chronological ``progress quality'' comes from frame order.
+
+\paragraph{Without images Gemini and Qwen output a ramp; frozen frames give a flat line.} Told that 8 chronological frames exist but are unavailable, Gemini and Qwen output progress that rises by \risetextGeminiFlash{} and \risetextQwenVLB{} on the $[0,1]$ scale, a 0-to-100 ramp. GPT-6.1-terra rises by \risetextGPTterra. With the first frame repeated 8 times, every zero-shot model and RoboReward-8B report flat progress (rise \risefrozenfirstGeminiFlash{} for Gemini, \risefrozenfirstRoboRewardB{} for RoboReward). So the shortcut is not ``later means more'' unconditionally. When images are present and change, models order the change by presented position. When the images are identical, they report no progress. When the images are absent, the stated order alone is enough for Gemini and Qwen.
+
+\paragraph{Robometer shows no net order bias; TOPReward shows a different artifact.} Robometer-4B is the clearest exception. Its mean reversed curve is flat (rise \risereversedRobometerB) rather than rising. Individual episodes still split: \followsorderreversedRobometerB{} rise with presented position and \followspixelsreversedRobometerB{} with true time. It was trained with rewound videos as negatives \citep{robometer2026}, so reversal is in-distribution for it and this is not a zero-shot test. The result replicates RoboValue's Cycle-VOC finding on different data \citep{liu2026robovalue}, and shows what training against the shortcut buys. TOPReward \citep{topreward2026} behaves differently. On frozen or black frames its normalized progress \emph{falls}, by \risefrozenfirstTOPReward{} and \riseblackTOPReward{} over 8 frames: the log-probability of completion drops as identical frames accumulate, and per-episode min-max normalization stretches this into a full-range curve. These runs pass correct frame timestamps (\S\ref{sec:framedrop}), which still advance on frozen frames, and a timestamp cue would push progress up with time, not down. RoboValue's TOPReward runs remove the timestamps and still score low on its reversal test \citep{liu2026robovalue}. Clip length matters to TOPReward in a way that timestamps do not explain.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Zero-shot VLM} & \multicolumn{4}{c}{Trained reward model} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-8}
+& GPT-6.1 & Gemini 3 & Qwen3-VL & Robometer & TOP- & \multicolumn{2}{c}{RoboReward-8B} \\
+Success AUROC & terra & Flash & 235B & 4B & Reward & all & unseen \\
+\midrule
+\tabinput{generated/tab_success.tex}
+\bottomrule
+\end{tabular}
+\caption{Success detection: AUROC of each model's success score against the binary label, with a 95\% bootstrap interval for full clips. Swapped endings are scored against the outcome of the episode the ending came from. Zero-shot VLMs answer separate single-frame prompts; trained models see the frame repeated 8 times. ``--'': not run.}
+\label{tab:success}
+\end{table}
+
+\subsection{Binary success is visual}
+Table~\ref{tab:success} shows success detection.
+
+\paragraph{Full clips.} GPT-6.1-terra separates success from failure within a scene with AUROC \aucorderedGPTterra{} [\aucloorderedGPTterra, \auchiorderedGPTterra]. Gemini~3 Flash and Qwen3-VL reach \aucorderedGeminiFlash{} and \aucorderedQwenVLB. Their misses are mostly successes judged as failures.
+
+\paragraph{Swapped endings are judged by the ending.} Every model follows the ending it is shown: GPT-6.1-terra \aucswapendGPTterra, Gemini \aucswapendGeminiFlash, Qwen \aucswapendQwenVLB, Robometer \aucswapendRobometerB.
+
+\paragraph{Blind inputs score at chance.} The first frame alone, black frames and text alone score 0.50--0.54 for every model. The instruction is shared within a pair, so these controls test the video, not the text prior; \S\ref{sec:benchmark} tests the text prior.
+
+\paragraph{Trimming a static tail changes nothing.} With the motionless ending cut, Gemini scores \aucactiveGeminiFlash, Robometer \aucactiveRobometerB{} and RoboReward \aucactiveRoboRewardB. Static tails are also uninformative on their own (AUROC 0.44 as a success cue; failures are slightly more static).
+
+\paragraph{RoboReward credits success seen anywhere in the clip.} RoboReward-8B is the one model whose success score survives reversal (AUROC \aucreversedRoboRewardBunseen{} on unseen episodes). Its rubric asks it to ``judge only the final state'', yet the final state of a reversed success clip is the start state.
+
+\paragraph{Training overlap inflates RoboReward's success AUROC, not its order effect.} On full clips it scores \aucorderedRoboRewardTrainSeen{} \aucorderedRoboRewardTrainSeenCI{} on the \npairsRoboRewardTrainSeen{} pairs from its training split and \aucorderedRoboRewardBunseen{} [\aucloorderedRoboRewardBunseen, \auchiorderedRoboRewardBunseen] on the \npairsRoboRewardBunseen{} unseen pairs. On reversed clips its progress rises with presented position in \followsorderreversedRoboRewardB{} of all success episodes and \followsorderreversedRoboRewardBunseen{} of unseen ones.
+
+\subsection{An engineering finding: halved frame sequences}
+\label{sec:framedrop}
+Given a pre-sampled list of frames without metadata, Qwen3-VL's video processor in \texttt{transformers} assumes 24\,fps and re-samples the list: with 8 input frames, the model sees 4. This mechanism has been reported in other code bases (sglang issue \#31200, Qwen3-VL issue \#1992). Separately, \texttt{qwen-vl-utils} by default resizes frames to multiples of 28\,px, the Qwen2.5-VL grid, while Qwen3-VL uses 16\,px patches with $2\times2$ merging. Passing the true frame indices and rate with sampling disabled, together with the Qwen3-VL patch size, fixes both. TOPReward's released code builds its inputs without metadata and is affected; we reported this upstream (TOPReward issue \#8).\footnote{\url{https://github.com/TOPReward/TOPReward/issues/8}} On our first \toprewardAsisPairs{} pairs, its success AUROC is \toprewardAsis{} \toprewardAsisCI{} as released and \toprewardFixedFifty{} \toprewardFixedFiftyCI{} with the fix. We report the fixed version throughout. Published TOPReward numbers may come from the released code; we cannot tell from their text.

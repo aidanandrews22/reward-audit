@@ -1,0 +1,14 @@
+\section{Limitations}
+\label{sec:limits}
+
+\paragraph{One data source.} All episodes are RoboArena DROID-platform rollouts from one exterior camera, sampled at 8 frames. Starts are human resets, so paired episodes are close but not identical. Longer frame budgets, other embodiments and exact-start pairs (for example, from simulation with fixed initial states) may change the magnitudes.
+
+\paragraph{One prompt family per model.} Zero-shot results use one GVL-style prompt and one seed for the main conditions. A second shuffle order agrees with the first. On \seedNGPTterra{} success episodes, GPT-6.1-terra's mean shuffled $\rho_\text{time}$ is \seedMeansGPTterra{} for the two orders, with per-episode correlation \seedRGPTterra. For Gemini~3 Flash they are \seedMeansGeminiFlash{} (\seedRGeminiFlash, \seedNGeminiFlash{} episodes), and for Qwen3-VL \seedMeansQwenVLB{} (\seedRQwenVLB, \seedNQwenVLB{} episodes).
+
+\paragraph{RoboReward-8B's progress is off-label.} Scoring prefixes with an end-of-episode model is our readout, not its intended use. Its success score, which is the intended use, shows the related failure on reversed clips (\S\ref{sec:results}).
+
+\paragraph{Training overlap.} 201 of our 600 episodes are in RoboReward's released data, and we report unseen episodes separately. We did not check overlap with Robometer's training mixture, which includes DROID-family data.
+
+\paragraph{Heuristic static-tail detection.} The motion threshold that defines a static tail is a heuristic. Static tails turned out to be rare, so this control covers only 92 pairs.
+
+\paragraph{Blind-fit construction labels.} The RoboRewardBench analysis infers how each negative was built from released filenames, checked against clip durations, not from documentation.

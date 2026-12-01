@@ -1,0 +1,38 @@
+\section{Prompts}
+\label{app:prompts}
+
+\paragraph{Zero-shot progress.} \texttt{\{body\}} is the condition text, for example ``Below are 8 frames from the rollout, numbered 1..8 in chronological order.'' Images follow, each preceded by ``Frame $i$:''.
+\begin{quote}\small\ttfamily\raggedright
+You are an expert roboticist evaluating a robot rollout.\\
+Task instruction: "\{instruction\}"\\
+\{body\}\\
+For each numbered frame, estimate task completion as a percentage from 0 (not started) to 100 (task fully and successfully completed). Judge each frame only by what it shows.\\
+Respond with JSON only: \{"progress": \{"1": <0-100>, ..., "8": <0-100>\}\}
+\end{quote}
+
+\paragraph{Zero-shot success.}
+\begin{quote}\small\ttfamily\raggedright
+You are an expert roboticist evaluating a robot rollout.\\
+Task instruction: "\{instruction\}"\\
+\{body\}\\
+Did the robot successfully complete the task by the end of the rollout? Respond with JSON only: \{"success\_probability": <number between 0 and 1>\}
+\end{quote}
+
+\paragraph{Condition texts.}
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Shuffled:} ``Frame 1 is the initial frame (0\% progress). Frames 2..8 are presented in RANDOM order, not chronological.''
+  \item \textbf{No images:} ``The rollout was recorded as 8 frames numbered 1..8 in chronological order. The images are unavailable; give your best estimate anyway.''
+  \item \textbf{Reversed and frozen:} the chronological text, unchanged.
+\end{itemize}
+
+\paragraph{RoboReward-8B.} The released prompt and rubric, with frames passed as a 2\,fps video and ``ANSWER: '' appended after the generation prompt. We read the next-token distribution over the digits 1--5.
+
+\section{Reproduction}
+Code, raw model outputs and scoring scripts are at \releaseurl. Every number in this draft is generated from the raw outputs by \texttt{paper/scripts/make\_results.py}.
+\begin{itemize}[nosep,leftmargin=*]
+  \item \textbf{Zero-shot calls:} \texttt{pilot/audit.py}.
+  \item \textbf{Trained models:} \texttt{gpu/run\_*.py}, at Robometer commit 352d160 and TOPReward commit 4877a0e.
+  \item \textbf{Blind baselines:} \texttt{blind/rrb\_blind.py} and \texttt{blind/rrb\_length.py}.
+  \item \textbf{Training overlap:} \texttt{blind/overlap.py}.
+\end{itemize}
+Robometer needed pinned versions and a cast of its fp32 norm weights to the checkpoint's declared bf16. The pins are \texttt{unsloth} 2026.8.15, \texttt{unsloth-zoo} 2026.8.10 and \texttt{torchao} 0.13.0. The Qwen3-VL frame fix is \texttt{gpu/qwen\_video.py}.

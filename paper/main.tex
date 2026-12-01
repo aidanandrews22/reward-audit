@@ -1,0 +1,48 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{iftex}
+\ifXeTeX\usepackage{fontspec}\else\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}\fi
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{enumitem}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% Every number comes from generated/numbers.tex, written by scripts/make_results.py from the raw runs.
+\input{generated/numbers}
+\makeatletter
+\newcommand{\tabinput}[1]{\@@input #1 }  % \input is not allowed at the start of a table row
+\makeatother
+\newcommand{\todo}[1]{\textcolor{orange}{\textbf{[TODO: #1]}}}
+\newcommand{\cond}[1]{\textsf{#1}}
+\newcommand{\releaseurl}{\url{https://github.com/aidanandrews22/reward-audit}}
+\setlength{\emergencystretch}{2em}
+
+\title{Progress Rewards Read the Clock:\\A Counterfactual Audit of VLM Reward Models for Robotics}
+\author{Aidan Andrews\\University of Illinois Urbana-Champaign\\\texttt{aidansa2@illinois.edu}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/method}
+\input{sections/results}
+\input{sections/benchmark}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/ai_disclosure}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}
